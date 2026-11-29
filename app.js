@@ -46,6 +46,7 @@ var TrendingInfoRoute = require('./controllers/admin/trendinginfo/trendinginfo.r
 /* ✅ SETTINGS ROUTE */
 var SettingRoute = require('./controllers/setting/setting.route');
 var PushMsgRoute = require('./controllers/pushmsg/pushmsg.route');
+var TestEmailRoute = require('./controllers/email/testemail.route');
 
 
 /* ✅ LOOKUPDATA PRODUCT COLOR ROUTES */
@@ -141,6 +142,9 @@ app.use('/api/lookupdata/productcolor/sub', SubPrdColorRoute);
 /* ✅ SETTINGS */
 app.use('/api/setting', SettingRoute);
 app.use('/api/pushmsg', PushMsgRoute);
+
+/* ✅ SMTP TEST */
+app.use('/api/testemail', TestEmailRoute);
 
 // -------------------- MongoDB --------------------
 connectToMongoDB()

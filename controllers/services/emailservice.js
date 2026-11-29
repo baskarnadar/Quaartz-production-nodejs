@@ -97,19 +97,7 @@ async function sendRegistrationOtpEmail(toEmail, ctx = {}) {
   const otp = String(ctx.otp ?? '').trim();
   if (!otp) throw new Error('otp is required');
 
-  const appName = String(process.env.APP_NAME || 'Sigma Paints');
-
-  const appUrl = String(process.env.APP_URL || 'https://sigmapaints.com').trim();
-  let host = 'sigmapaints.com';
-  try {
-    host = new URL(appUrl).host || host;
-  } catch (e) {
-    // keep default host
-  }
-
-  const from =
-    String(process.env.MAIL_FROM || '').trim() ||
-    `"${appName}" <no-reply@${host}>`;
+  const from = resolveFrom();
 
   const { subject, text, html } = registrationOtpTemplate({
     FullName: ctx.fullName,
@@ -204,6 +192,15 @@ async function getAdminEmails(db) {
 }
 
 function resolveFrom() {
+  const mailFrom = String(process.env.MAIL_FROM || '').trim();
+  if (mailFrom) return mailFrom;
+
+  // Office 365 only lets you send as the mailbox you log in with, so default
+  // to SMTP_FROM_EMAIL / SMTP_USER instead of an invented no-reply address.
+  const fromName = String(process.env.SMTP_FROM_NAME || process.env.APP_NAME || 'Sigma Paints').trim();
+  const fromEmail = String(process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || '').trim();
+  if (fromEmail) return `"${fromName}" <${fromEmail}>`;
+
   const appName = String(process.env.APP_NAME || 'Sigma Paints');
   const appUrl = String(process.env.APP_URL || 'https://sigmapaints.com').trim();
 
@@ -283,5 +280,7 @@ module.exports = {
   sendRegistrationOtpEmail,
   getAdminEmails,
   sendOrderEmails,
+  resolveFrom,
+  transporter,
 };
 
