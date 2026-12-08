@@ -153,6 +153,18 @@ exports.delYear = async (req, res, next) => {
     }
 
     const db = await connectToMongoDB();
+
+    // Block delete if this year is already used by any color (tblPrdSpecialColor.YearID)
+    const usedCount = await db.collection("tblPrdSpecialColor").countDocuments({ YearID });
+    if (usedCount > 0) {
+      return res.status(409).json({
+        statusCode: 409,
+        inUse: true,
+        usedCount,
+        message: "This year cannot be deleted because it is already used in another table.",
+      });
+    }
+
     const result = await db.collection("tbllokyear").deleteOne({ YearID });
 
     if (result.deletedCount === 0) {
