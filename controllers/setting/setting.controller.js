@@ -186,3 +186,60 @@ exports.saveAppDisplaySetting = async (req, res, next) => {
     next(error)
   }
 }
+
+// =====================================================================
+// SIGMA UPDATE  (collection: tblappsetting, SettingID = "APP_UPDATE")
+// Turns the mobile app's "New update available" popup on / off.
+// Managed from CMS > Settings > Sigma Update.
+//   ShowUpdateDialog  "YES" | "NO"
+// =====================================================================
+const APP_UPDATE_ID = 'APP_UPDATE'
+
+async function readAppUpdateSetting(db) {
+  const doc = await db.collection('tblappsetting').findOne({ SettingID: APP_UPDATE_ID })
+  return {
+    ShowUpdateDialog: yesNo(doc?.ShowUpdateDialog, 'YES'),
+    ModifyAt: doc?.ModifyAt || null,
+    ModifyBy: doc?.ModifyBy || null,
+  }
+}
+
+// POST /api/setting/getAppUpdateSetting   (public - used by the app and CMS)
+exports.getAppUpdateSetting = async (req, res, next) => {
+  try {
+    const db = await connectToMongoDB()
+    const data = await readAppUpdateSetting(db)
+    return sendResponse(res, 'App update setting fetched successfully.', null, data)
+  } catch (error) {
+    console.error(error)
+    next(error)
+  }
+}
+
+// POST /api/setting/saveAppUpdateSetting  (CMS, protected)
+// body: { ShowUpdateDialog: "YES" | "NO", ModifyBy }
+exports.saveAppUpdateSetting = async (req, res, next) => {
+  try {
+    const db = await connectToMongoDB()
+    const current = await readAppUpdateSetting(db)
+
+    await db.collection('tblappsetting').updateOne(
+      { SettingID: APP_UPDATE_ID },
+      {
+        $set: {
+          SettingID: APP_UPDATE_ID,
+          ShowUpdateDialog: yesNo(req.body?.ShowUpdateDialog, current.ShowUpdateDialog),
+          ModifyAt: new Date(),
+          ModifyBy: req.body?.ModifyBy || 'ADMIN',
+        },
+      },
+      { upsert: true }
+    )
+
+    const data = await readAppUpdateSetting(db)
+    return sendResponse(res, 'App update setting saved successfully.', null, data)
+  } catch (error) {
+    console.error(error)
+    next(error)
+  }
+}
