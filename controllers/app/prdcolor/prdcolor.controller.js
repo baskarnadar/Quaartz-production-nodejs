@@ -399,29 +399,18 @@ function getSplColorImageUrl(name) {
 // =========================================================
 // gettrendyearlist
 // POST /api/app/prdcolor/gettrendyearlist
-// Returns only the Years (tbllokyear) that actually have at least one
-// "COLOR BY TREND" color saved against them, newest first - these back
-// the "YEAR 2024" / "YEAR 2023" tabs on the trend color screen.
+// Returns all PUBLISHED Years (tbllokyear, IsDataStatus = 1), newest first -
+// these back the "YEAR 2024" / "YEAR 2023" tabs on the trend color screen.
 // =========================================================
 exports.gettrendyearlist = async (req, res, next) => {
   try {
     const db = await connectToMongoDB();
 
-    // distinct, non-empty YearIDs actually used by a trend color
-    const usedYearIds = await db.collection("tblPrdSpecialColor").distinct("YearID", {
-      ColorKeyCode: { $regex: `^\\s*${TREND_COLOR_KEY_CODE}\\s*$`, $options: "i" },
-      IsDataStatus: { $ne: 0 },
-      YearID: { $nin: [null, ""] },
-    });
-
-    if (!usedYearIds.length) {
-      return sendResponse(res, "No trend color years found.", null, []);
-    }
-
+    // Mobile app: return every PUBLISHED year (IsDataStatus = 1),
+    // whether or not it already has trend colors.
     const years = await db
       .collection("tbllokyear")
-      // Mobile app: only PUBLISHED years (IsDataStatus = 1)
-      .find({ YearID: { $in: usedYearIds }, IsDataStatus: 1 })
+      .find({ IsDataStatus: 1 })
       .project({ YearID: 1, EnYearName: 1, ArYearName: 1 })
       .sort({ EnYearName: -1 })
       .toArray();
