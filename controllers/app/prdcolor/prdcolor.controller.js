@@ -420,7 +420,8 @@ exports.gettrendyearlist = async (req, res, next) => {
 
     const years = await db
       .collection("tbllokyear")
-      .find({ YearID: { $in: usedYearIds }, IsDataStatus: { $ne: 0 } })
+      // Mobile app: only PUBLISHED years (IsDataStatus = 1)
+      .find({ YearID: { $in: usedYearIds }, IsDataStatus: 1 })
       .project({ YearID: 1, EnYearName: 1, ArYearName: 1 })
       .sort({ EnYearName: -1 })
       .toArray();
@@ -446,7 +447,25 @@ exports.gettrendcolorlist = async (req, res, next) => {
       ColorKeyCode: { $regex: `^\\s*${TREND_COLOR_KEY_CODE}\\s*$`, $options: "i" },
       IsDataStatus: { $ne: 0 },
     };
-    if (YearID) filter.YearID = YearID;
+
+    // Mobile app: only colors that belong to a PUBLISHED year (IsDataStatus = 1).
+    // Colors with no YearID are not tied to a year, so they are still returned.
+    const publishedYearIds = await db
+      .collection("tbllokyear")
+      .distinct("YearID", { IsDataStatus: 1 });
+
+    if (YearID) {
+      if (!publishedYearIds.includes(YearID)) {
+        return sendResponse(res, "0 trend color(s) found.", null, []);
+      }
+      filter.YearID = YearID;
+    } else {
+      filter.$or = [
+        { YearID: { $in: publishedYearIds } },
+        { YearID: { $in: [null, ""] } },
+        { YearID: { $exists: false } },
+      ];
+    }
 
     const documents = await db
       .collection("tblPrdSpecialColor")

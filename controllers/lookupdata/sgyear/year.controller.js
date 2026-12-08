@@ -165,3 +165,41 @@ exports.delYear = async (req, res, next) => {
     next(error);
   }
 };
+
+// =========================================================
+// updateYearStatus  (bulk Publish / Pending from the CMS Year list)
+// POST /api/lookupdata/sgyear/updateYearStatus
+// Body: { YearIDs: ["..", ".."], IsDataStatus: 1 | 0, ModifyBy }
+//   1 = Publish (visible in mobile app), 0 = Pending (hidden)
+// =========================================================
+exports.updateYearStatus = async (req, res, next) => {
+  try {
+    const { YearIDs, ModifyBy } = req.body || {};
+    const status = Number(req.body?.IsDataStatus);
+
+    if (!Array.isArray(YearIDs) || YearIDs.length === 0) {
+      return sendResponse(res, "YearIDs (non-empty array) is required", true, null, 0);
+    }
+    if (status !== 0 && status !== 1) {
+      return sendResponse(res, "IsDataStatus must be 1 (Publish) or 0 (Pending)", true, null, 0);
+    }
+
+    const ids = YearIDs.map((id) => String(id).trim()).filter(Boolean);
+    const db = await connectToMongoDB();
+    const result = await db.collection("tbllokyear").updateMany(
+      { YearID: { $in: ids } },
+      { $set: { IsDataStatus: status, ModifyAt: new Date(), ModifyBy: ModifyBy || null } }
+    );
+
+    return sendResponse(
+      res,
+      `${result.modifiedCount} year(s) set to ${status === 1 ? "Publish" : "Pending"}.`,
+      null,
+      { matchedCount: result.matchedCount, modifiedCount: result.modifiedCount },
+      result.matchedCount
+    );
+  } catch (error) {
+    console.error("Error in updateYearStatus:", error);
+    next(error);
+  }
+};
