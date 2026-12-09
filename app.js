@@ -38,6 +38,7 @@ var Splprdcategory = require('./controllers/lookupdata/splprdcategory/splprdcate
 
 var OrderStatusRoute = require('./controllers/orderstatus/orderstatus.route');
 var BannerRoute = require('./controllers/banner/banner.route');
+var PageHeaderBannerRoute = require('./controllers/pageheaderbanner/pageheaderbanner.route');
 var MainMenuRoute = require('./controllers/admin/mainmenu/mainmenu.route');
 var SubMenuRoute = require('./controllers/admin/submenu/submenu.route');
 var adminemailRoute = require('./controllers/admin/adminemail/adminemail.route');
@@ -112,6 +113,7 @@ app.use('/api/offer', OfferRoute);
 
 app.use('/api/orderstatus', OrderStatusRoute);
 app.use('/api/banner', BannerRoute);
+app.use('/api/pageheaderbanner', PageHeaderBannerRoute);
 
 app.use('/api/mainmenu', MainMenuRoute);
 app.use('/api/submenu', SubMenuRoute);

@@ -112,3 +112,35 @@ exports.savetrendinginfo = async (req, res, next) => {
     next(error);
   }
 };
+
+// Remove the image from the Trending Info record (the text is kept).
+// Only the DB reference is cleared; the file itself stays in S3.
+exports.deltrendingimage = async (req, res, next) => {
+  try {
+    const db = await connectToMongoDB();
+    const collection = db.collection(COLLECTION);
+
+    // Same record that gettrendinginfo returns.
+    const info = await collection.findOne({}, { sort: { ModifyDate: -1 } });
+
+    if (!info) {
+      return sendResponse(res, "No trending info found.", true, null, 0);
+    }
+
+    await collection.updateOne(
+      { _id: info._id },
+      {
+        $set: {
+          TrendingImage: "",
+          ModifyDate: new Date(),
+          ModifyBY: req.body?.ModifyBY || "USER",
+        },
+      }
+    );
+
+    sendResponse(res, "Trending image deleted successfully.", null, { TredingID: info.TredingID }, 1);
+  } catch (error) {
+    console.error("Error in deltrendingimage:", error);
+    next(error);
+  }
+};
