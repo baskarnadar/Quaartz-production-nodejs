@@ -10,5 +10,6 @@ router.post("/getlist", banner.getlist);
 router.post("/getinfo", protectAPI, banner.getinfo);
 router.post("/save", protectAPI, banner.save);
 router.post("/del", protectAPI, banner.del);
+router.post("/delimage", protectAPI, banner.delimage);
 
 module.exports = router;
