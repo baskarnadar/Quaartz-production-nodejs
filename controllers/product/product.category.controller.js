@@ -109,23 +109,29 @@ exports.getProductSubCategory = async (req, res, next) => {
   }
 };
  
- exports.getProductCategory = async (req, res, next) => {
+// Category images live in the S3 folder "files/category/".
+function cleanImageName(value) {
+  return String(value || "").trim().split("/").pop();
+}
+function categoryImageUrl(name) {
+  const root = String(process.env.IMAGEURL || "").replace(/\/+$/, "");
+  return name ? `${root}/category/${name}` : "";
+}
+exports.categoryImageUrl = categoryImageUrl;
+
+exports.getProductCategory = async (req, res, next) => {
   try {
     const db = await connectToMongoDB();
-
-    const url = process.env.IMAGEURL + "Product/";
-    const PrdCategoryImageUrl = url + "Category/";
 
     // Fetch categories sorted by createdAt descending
     const items = await db
       .collection('tblProductCategory')
       .find()
-      .sort({ createdAt: -1 }) // 👈 Sort newest first
+      .sort({ createdAt: -1 }) // newest first
       .toArray();
 
-    // Append image URLs
-    for (const product of items) {
-      product.PrdCategoryImageUrl = PrdCategoryImageUrl + product.PrdCategoryImage;
+    for (const category of items) {
+      category.PrdCategoryImageUrl = categoryImageUrl(category.PrdCategoryImage);
     }
 
     sendResponse(res, "Data fetched successfully.", null, items);
@@ -156,6 +162,7 @@ exports.createProductCategory = async (req, res, next) => {
   let InsertDataVal = {
     ...GetDataVal, 
     ...LogDataVal, 
+    PrdCategoryImage: cleanImageName(GetDataVal.PrdCategoryImage),
     CategoryID : generateUniqueId(), 
   };  
  
@@ -240,6 +247,10 @@ exports.updateProductCategory = async (req, res, next) => {
       updatedAt: new Date(),
       updatedBy: req.body.updatedBy || null,
     };
+    // Image only changes when the client sends it ("" removes it).
+    if (req.body?.PrdCategoryImage !== undefined) {
+      updateData.PrdCategoryImage = cleanImageName(req.body.PrdCategoryImage);
+    }
 
     const result = await db.collection('tblProductCategory').updateOne(
       { CategoryID: CategoryID },

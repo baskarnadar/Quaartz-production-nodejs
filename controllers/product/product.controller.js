@@ -1,5 +1,6 @@
 const { connectToMongoDB } = require("../../database/mongodb");
 const { generateUniqueId } = require("../../controllers/operation/operation");
+const { categoryImageUrl } = require("./product.category.controller");
 // Helper function to send responses
 function sendResponse(res, message, error, results,totalCount) {
   res.status(error ? 400 : 200).json({
@@ -830,6 +831,7 @@ exports.Oldgetcategoryproductlist = async (req, res, next) => {
                     CategoryID: 1,
                     EnCategoryName: 1,
                     ArCategoryName: 1,
+                    PrdCategoryImage: 1,
                     subproductinfos: 1
                 }
             }
@@ -848,6 +850,7 @@ exports.Oldgetcategoryproductlist = async (req, res, next) => {
                     PrdBannerImageUrl: imageURL + PrdThumb
                 };
             });
+            category.PrdCategoryImageUrl = categoryImageUrl(category.PrdCategoryImage);
             return category;
         });
 
