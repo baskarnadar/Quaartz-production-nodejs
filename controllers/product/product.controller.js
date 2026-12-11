@@ -1,6 +1,27 @@
 const { connectToMongoDB } = require("../../database/mongodb");
 const { generateUniqueId } = require("../../controllers/operation/operation");
 const { categoryImageUrl } = require("./product.category.controller");
+
+// Link to the product's own banner (S3 "files/product/banner/"), or "" when it has none.
+// Older products saved the product image name as PrdBanner; that file is not in
+// the banner folder, so those count as "no banner" and the app uses its default.
+function productBannerUrl(product) {
+  const banner = String(product?.PrdBanner || "").trim();
+  if (!banner || banner === String(product?.PrdThumb || "").trim()) return "";
+  const root = String(process.env.IMAGEURL || "").replace(/\/+$/, "");
+  return `${root}/product/banner/${banner}`;
+}
+
+// Adds PrdCategoryImageUrl (the product's category image, or "").
+// The app shows it on the product header when the product has no banner.
+async function attachCategoryImage(db, product) {
+  product.PrdCategoryImageUrl = "";
+  if (!product?.CategoryID) return;
+  const category = await db
+    .collection("tblProductCategory")
+    .findOne({ CategoryID: product.CategoryID }, { projection: { _id: 0, PrdCategoryImage: 1 } });
+  product.PrdCategoryImageUrl = categoryImageUrl(category?.PrdCategoryImage);
+}
 // Helper function to send responses
 function sendResponse(res, message, error, results,totalCount) {
   res.status(error ? 400 : 200).json({
@@ -66,6 +87,8 @@ exports.getProductDescription = async (req, res, next) => {
           IsShowPrdDesc: 1,
           IsShowPrdSpec: 1,
           PrdBanner: 1,
+          PrdThumb: 1,
+          CategoryID: 1,
         },
       }
     );
@@ -80,7 +103,8 @@ exports.getProductDescription = async (req, res, next) => {
     product.HasFullDesc = String(product.PrdFullDesc || "").trim() !== "" ? "YES" : "NO";
     product.PrdFullDesc = String(product.PrdFullDesc || "").trim() || String(product.PrdDesc || "");
     product.ArPrdFullDesc = String(product.ArPrdFullDesc || "").trim();
-    product.PrdBannerImageUrl = process.env.IMAGEURL + "product/banner/" + (product.PrdBanner || "");
+    product.PrdBannerImageUrl = productBannerUrl(product);
+    await attachCategoryImage(db, product);
 
     return sendResponse(res, "Product description found.", null, product, null);
   } catch (error) {
@@ -414,10 +438,12 @@ exports.getProductSize = async (req, res, next) => {
       product.PrdGridListUrl = GridListUrl + product.PrdGridList;
       product.PrdThumbImageUrl = ThumbUrl + product.PrdThumb;
       product.PrdLargeImageUrl = LargeUrl + product.PrdLarge;
-      product.PrdBannerImageUrl = BannerUrl + product.PrdBanner;
+      product.PrdBannerImageUrl = productBannerUrl(product);
       product.ProductImageUrl = imageURL + product.PrdThumb;
       applyVisibility(product, appSetting);
     });
+
+    await attachCategoryImage(db, documents[0]);
 
     // Return single product if found
     sendResponse(res, "Product Found.", null, documents[0], null);
